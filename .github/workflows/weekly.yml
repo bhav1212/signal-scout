@@ -1,0 +1,21 @@
+name: Weekly public brief
+on:
+  schedule:
+    - cron: "23 7 * * 1"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  brief:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: uv run --locked --python 3.12 signal-scout --out .work
+      - uses: actions/upload-artifact@v4
+        with:
+          name: weekly-brief
+          path: |
+            .work/*.md
+            .work/*.html
