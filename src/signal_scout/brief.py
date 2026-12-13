@@ -28,6 +28,8 @@ def brief(cfg, items, end):
     first = end - timedelta(days=6)
     previous = first - timedelta(days=7)
     buckets = [[], []]
+    retrieved = [Counter(), Counter()]
+    kept = [Counter(), Counter()]
     titles = set()
     dois = set()
     for item in sorted(items, key=lambda x: (x.published, x.source, x.url)):
@@ -42,12 +44,17 @@ def brief(cfg, items, end):
             continue
         name = " ".join(tokens(item.title))
         doi = item.doi.lower().removeprefix("https://doi.org/").strip()
-        if not name or name in titles or (doi and doi in dois):
+        if not name:
+            continue
+        week = int(item.published >= first)
+        retrieved[week][item.source] += 1
+        if name in titles or (doi and doi in dois):
             continue
         titles.add(name)
         if doi:
             dois.add(doi)
-        buckets[int(item.published >= first)].append(item)
+        kept[week][item.source] += 1
+        buckets[week].append(item)
     counts = []
     terms = []
     stop = set(tokens(cfg["query"])) | set(
@@ -87,6 +94,14 @@ def brief(cfg, items, end):
         f"# {safe_title(cfg['topic'])}: weekly field notes",
         f"{first} to {end} (inclusive). Compared with {previous} to {first - timedelta(days=1)}.",
         f"{len(buckets[1])} current and {len(buckets[0])} previous unique records. Counts describe the items retrieved, not the whole field.",
+        "## Provider coverage",
+        "Valid records before and after deduplication across both weeks. The earliest copy gets credit.",
+        "\n".join(
+            f"- {safe_title(source)}: previous {retrieved[0][source]} to {kept[0][source]}, "
+            f"current {retrieved[1][source]} to {kept[1][source]}"
+            for source in sorted(retrieved[0].keys() | retrieved[1].keys())
+        )
+        or "No valid records retrieved.",
         "## Subtopic changes",
         "\n".join(
             f"- {safe_title(k)}: {b} to {n} ({delta:+d})" for delta, k, b, n in changes
