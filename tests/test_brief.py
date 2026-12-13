@@ -33,6 +33,9 @@ def test_dedupe_sources_and_compare_adjacent_weeks():
     ]
     md, html = brief(CFG, items, date(2030, 1, 14))
     assert "1 current and 1 previous" in md and "Storage materials: 1 to 1" in md
+    assert "arXiv: previous 1 to 1, current 1 to 1" in md
+    assert "OpenAlex: previous 0 to 0, current 2 to 0" in html
+    assert "NASA" not in md
     assert "sodium" in md and "Ancient" not in md and "example.org/3" in html
 
 
@@ -49,3 +52,8 @@ def test_no_mail_without_explicit_configuration(monkeypatch):
     monkeypatch.delenv("SMTP_HOST", raising=False)
     with pytest.raises(ValueError, match="Configure"):
         send("Example")
+
+
+def test_empty_coverage():
+    md, _ = brief(CFG, [], date(2030, 1, 14))
+    assert "No valid records retrieved." in md
